@@ -38,6 +38,7 @@ Thumbs.db
 # qtcreator generated files
 *.pro.user*
 CMakeLists.txt.user*
+.qtcreator/
 
 # xemacs temporary files
 *.flc
@@ -78,4 +79,5 @@ build-*/
 
 # Release artifacts
 release-artifacts/
+dist/
 _CPack_Packages/

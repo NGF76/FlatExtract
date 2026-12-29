@@ -1,0 +1,21 @@
+[Desktop Entry]
+Name=FlatExtract
+Comment=Extract archives and game disc images
+Comment[ar]=استخراج الأرشيفات وصور أقراص الألعاب
+Comment[de]=Archive und Spiel-Datenträgerabbilder extrahieren
+Comment[es]=Extraer archivos e imágenes de discos de juegos
+Comment[fr]=Extraire des archives et des images de disques de jeux
+Comment[ru]=Извлечение архивов и образов игровых дисков
+Comment[tr]=Arşivleri ve oyun disk görüntülerini çıkar
+Exec=FlatExtract
+Icon=flat_extract
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=archive;zip;tar;iso;extract;game;
+Keywords[ar]=أرشيف;zip;tar;iso;استخراج;ألعاب;
+Keywords[de]=Archiv;zip;tar;iso;extrahieren;Spiel;
+Keywords[es]=archivo;zip;tar;iso;extraer;juego;
+Keywords[fr]=archive;zip;tar;iso;extraire;jeu;
+Keywords[ru]=архив;zip;tar;iso;извлечение;игра;
+Keywords[tr]=arşiv;zip;tar;iso;çıkarma;oyun;

@@ -1,6 +1,6 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 
-project(FlatExtract VERSION 1.4.0 LANGUAGES CXX)
+project(FlatExtract VERSION 1.6.0 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -8,29 +8,91 @@ set(CMAKE_AUTORCC ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(RESOURCES resources.qrc)
 
-find_package(Qt6 REQUIRED COMPONENTS Core)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+find_package(QT NAMES Qt5 REQUIRED COMPONENTS Widgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets LinguistTools)
 find_package(ZLIB REQUIRED)
-find_library(QUAZIP_LIBRARY quazip5 REQUIRED)
-find_path(QUAZIP_INCLUDE_DIR quazip5/quazip.h REQUIRED)
-find_package(ISO9660_LIBRARY NAMES iso9660 libiso9660 PATHS /usr/lib usr/lib/x86_64-linux-gnu )
-find_package(CDIO_LIBRARY NAMES cdio libcdio PATHS /usr/lib usr/lib/x86_64-linux-gnu)
 find_package(PkgConfig REQUIRED)
 
-pkg_check_modules(R2 REQUIRED r_core)
+# QuaZip 1.x (Arch and newer distributions) provides a CMake package.
+# Debian/Ubuntu/Mint still ship QuaZip 0.9.x, which only provides
+# quazip.pc, so fall back to pkg-config there.
+find_package(QuaZip-Qt5 QUIET)
+set(FLATEXTRACT_QUAZIP_INCLUDE_DIRS "")
+if(QuaZip-Qt5_FOUND)
+    set(FLATEXTRACT_QUAZIP_TARGET QuaZip::QuaZip)
+    message(STATUS "Using QuaZip 1.x via find_package(QuaZip-Qt5)")
+else()
+    pkg_check_modules(QUAZIP_LEGACY REQUIRED IMPORTED_TARGET quazip)
+    find_path(FLATEXTRACT_QUAZIP_LEGACY_INCLUDE_DIR
+        NAMES quazip.h
+        PATH_SUFFIXES quazip5
+        DOC "QuaZip 0.9.x include directory")
+    if(NOT FLATEXTRACT_QUAZIP_LEGACY_INCLUDE_DIR)
+        message(FATAL_ERROR "QuaZip headers were not found (expected quazip5/quazip.h)")
+    endif()
+    set(FLATEXTRACT_QUAZIP_TARGET PkgConfig::QUAZIP_LEGACY)
+    set(FLATEXTRACT_QUAZIP_INCLUDE_DIRS "${FLATEXTRACT_QUAZIP_LEGACY_INCLUDE_DIR}")
+    message(STATUS "Using legacy QuaZip 0.9.x via pkg-config")
+endif()
+
+# These libraries are not currently referenced by the source. Keep them
+# optional so the project also builds where their -dev packages are absent.
+pkg_check_modules(CDIO QUIET IMPORTED_TARGET libcdio)
+pkg_check_modules(CDIOPP QUIET IMPORTED_TARGET libcdio++)
+pkg_check_modules(ISO9660 QUIET IMPORTED_TARGET libiso9660)
+pkg_check_modules(R2 QUIET IMPORTED_TARGET r_core)
+
+# libudfread is loaded at runtime (see src/gameiso.cpp) so PlayStation 3
+# UDF images work whenever the library is installed, without making it a hard
+# build requirement. Detect it here so configure output reflects whether
+# the build environment can exercise UDF extraction.
+pkg_check_modules(LIBUDFREAD QUIET libudfread)
 
 set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        externalstorage.cpp
-        externalstorage.h
-
-
+    src/main.cpp
+    src/languagemanager.cpp
+    src/languagemanager.h
+    src/mainwindow.cpp
+    src/mainwindow.h
+    src/mainwindow.ui
+    src/externalstorage.cpp
+    src/externalstorage.h
+    src/tool.h
+    src/tool.cpp
+    src/multiarchive.h
+    src/multiarchive.cpp
+    src/debughelper.h
+    src/debughelper.cpp
+    src/progresshelper.h
+    src/progresshelper.cpp
+    src/extractprogress.h
+    src/isotool.h
+    src/isotool.cpp
+    src/gameiso.h
+    src/gameiso.cpp
+    src/xboxog_iso.h
+    src/xboxog_iso.cpp
+    src/Xtool.h
+    src/Xtool.cpp
+    src/iso_reader.h
+    src/xex_parser.h
+    src/stfs_reader.h
+    src/tarextract.cpp
+    src/tarextract.h
+    src/genrate.cpp
+    src/UtilityXex/genrated.h
+    src/settingsdialog.h
+    src/settingsdialog.cpp
+    src/settingsdialog.ui
+    src/extractthread.h
+    src/extractthread.cpp
+    src/threadhub.cpp
+    src/threadhub.h
+    assets/resources.qrc
+    assets/resource.qrc
+    assets/styles/style.qss
+    assets/styles/light.qss
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -50,49 +112,11 @@ else()
 # Define properties for Android with Qt 5 after find_package() calls as:
 #    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
-        file(GLOB HEADERS_UTILITYXEX)
-
         add_executable(FlatExtract
             ${PROJECT_SOURCES}
-            ${SOURCES}
-            ${HEADERS}
-            ${HEADERS_UTILITYXEX}
-            ${RESOURCES}
-            resources.qrc
-            tool.h
-            tool.cpp
-            multiarchive.h
-            multiarchive.cpp
-            debughelper.h
-            debughelper.cpp
-            progresshelper.h
-            progresshelper.cpp
-            extractprogress.h
-            isotool.h
-            isotool.cpp
-            gameiso.h
-            gameiso.cpp
-            xboxog_iso.h
-            xboxog_iso.cpp
-            Xtool.h
-            Xtool.cpp
-            iso_reader.h
-            xex_parser.h
-            stfs_reader.h
-            tarextract.cpp
-            tarextract.h
-            genrate.cpp
-            UtilityXex/genrated.h
-            settingsdialog.h settingsdialog.cpp settingsdialog.ui
-            extractthread.h extractthread.cpp
-            threadhub.cpp
-            threadhub.h
-            style.qss
         )
     endif()
 endif()
-
-target_link_libraries(FlatExtract PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an
@@ -119,93 +143,106 @@ if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(FlatExtract)
 endif()
 
-##new link
+set(FLATEXTRACT_OPTIONAL_LIBS "")
+foreach(_dep CDIO CDIOPP ISO9660 R2)
+    if(${_dep}_FOUND)
+        list(APPEND FLATEXTRACT_OPTIONAL_LIBS PkgConfig::${_dep})
+    endif()
+endforeach()
+
 target_link_libraries(FlatExtract PRIVATE
-    Qt5::Widgets
-    Qt5::Core
+    Qt${QT_VERSION_MAJOR}::Widgets
+    ${FLATEXTRACT_QUAZIP_TARGET}
     ZLIB::ZLIB
-    ${QUAZIP_LIBRARIES}
-    ${CDIO_LIBRARIES}
-    ${CDIOPP_LIBRARIES}
-    ${ISO9660_LIBRARIES}
-    ${CMAKE_C_STANDARD_LIBRARIES}
-    ${R2_LIBRARIES}
+    archive
+    ${FLATEXTRACT_OPTIONAL_LIBS}
 )
 
 target_include_directories(FlatExtract PRIVATE
-    ${QUAZIP_INCLUDE_DIR}
-    ${ZLIB_INCLUDE_DIR}
- /usr/include
-
- ${R2_INCLUDE_DIRS}
-
- "${CMAKE_CURRENT_DIR}/UtilityXex"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/UtilityXex"
+    ${FLATEXTRACT_QUAZIP_INCLUDE_DIRS}
 )
 
-# تعريف مسار QuaZip5 يدوياً
-set(QUAZIP_INCLUDE_DIR "/usr/include/quazip5")
-set(QUAZIP_LIBRARY "/usr/lib/x86_64-linux-gnu/libquazip5.so")
+# ── Translations ────────────────────────────────────────────
+set(FLATEXTRACT_TRANSLATIONS
+    translations/flatextract_ar.ts
+    translations/flatextract_de.ts
+    translations/flatextract_es.ts
+    translations/flatextract_fr.ts
+    translations/flatextract_ru.ts
+    translations/flatextract_tr.ts
+)
 
-# إضافتها إلى المشروع
-target_include_directories(FlatExtract PRIVATE ${QUAZIP_INCLUDE_DIR})
-target_link_libraries(FlatExtract PRIVATE ${QUAZIP_LIBRARY} z)
-
-# تعريف مسار libcdio  يدوياً
-set(CDIO_INCLUDE_DIR "/usr/include")
-set(CDIO_LIBRARY "/usr/lib/x86_64-linux-gnu/libcdio.so")
-set(CDIOPP_LIBRARY "/usr/lib/x86_64-linux-gnu/libcdio++.so")
-set(ISO9660_LIBRARY "/usr/lib/x86_64-linux-gnu/libiso9660.so")
-set(ISO9660_INCLUDE-DIR "/use/include")
-
-# إضافتها إلى المشروع
-target_include_directories(FlatExtract PRIVATE ${CDIO_INCLUDE_DIR})
-target_link_libraries(FlatExtract PRIVATE cdio++ ${CDIO_LIBRARY})
-target_include_directories(FlatExtract PRIVATE ${ISO9660_INCLUDE_DIR})
-target_link_libraries(FlatExtract PRIVATE iso9660 ${iso9660_LIBRARY})
-target_link_libraries(FlatExtract PRIVATE Qt5::Core archive)
-
-message(STATUS "CDIO_INCLUDE_DIR: ${CDIO_INCLUDE_DIR}")
-message(STATUS "CDIO_LIBRARY: ${CDIO_LIBRARY}")
-message(STATUS "CDIOPP_LIBRARY: ${CDIOPP_LIBRARY}")
-
-
-if(CDIO_LIBRARY)
-    message(STATUS "Found libcdio: ${CDIO_LIBRARY}")
+if(QT_VERSION_MAJOR EQUAL 6)
+    qt_add_translation(FLATEXTRACT_QM_FILES ${FLATEXTRACT_TRANSLATIONS})
 else()
-    message(STATUS "libcdio NOT Founf!")
-endif()
-if(ISO9660_LIBRARY)
-    message(STATUS "Found libiso9660: ${ISO9660_LIBRARY}")
-else()
-    message(STATUS "libiso9660 NOT Found!")
+    qt5_add_translation(FLATEXTRACT_QM_FILES ${FLATEXTRACT_TRANSLATIONS})
 endif()
 
+# qt5_add_translation() only creates custom commands. Attach them to a real
+# target so the .qm files exist before linking and before the install step.
+add_custom_target(flatextract_translations ALL DEPENDS ${FLATEXTRACT_QM_FILES})
+add_dependencies(FlatExtract flatextract_translations)
 
-##conecnt Folder to Project
-include_directories(UtilityXex)
+add_custom_command(TARGET FlatExtract POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:FlatExtract>/translations"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${FLATEXTRACT_QM_FILES} "$<TARGET_FILE_DIR:FlatExtract>/translations"
+    COMMENT "Copying translations next to the executable"
+)
 
-#install .deb
+message(STATUS "QuaZip target: ${FLATEXTRACT_QUAZIP_TARGET}")
+message(STATUS "libcdio found: ${CDIO_FOUND}")
+message(STATUS "libiso9660 found: ${ISO9660_FOUND}")
+message(STATUS "radare2 found: ${R2_FOUND}")
+if(LIBUDFREAD_FOUND)
+    message(STATUS "libudfread found: ${LIBUDFREAD_VERSION} (PS3 UDF support enabled)")
+else()
+    message(STATUS "libudfread not found (PS3 UDF support will need it at runtime)")
+endif()
 
+
+# ── Desktop integration and documentation ───────────────────
+install(FILES assets/app-icons/FlatExtract-Base.png
+        DESTINATION share/icons/hicolor/512x512/apps
+        RENAME flat_extract.png)
+install(FILES assets/linux/flat_extract.desktop
+        DESTINATION share/applications)
+install(FILES LICENSE NOTICE
+        DESTINATION share/doc/flatextract)
+install(FILES ${FLATEXTRACT_QM_FILES}
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/flatextract/translations)
 
 # ============================================================
-# إعدادات CPack لإنشاء حزمة DEB
+# CPack configuration (Debian / Ubuntu / Linux Mint)
 # ============================================================
-set(CPACK_PACKAGE_NAME "FlatExtract")
-set(CPACK_PACKAGE_VERSION "1.4.0") # يمكنك تغيير الإصدار
-set(CPACK_PACKAGE_DESCRIPTION "A simple tool to extract archives and game disc images.")
+set(CPACK_PACKAGE_NAME "flatextract")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A simple tool to extract archives and game disc images.")
+set(CPACK_PACKAGE_DESCRIPTION "FlatExtract is a Qt5 desktop application for extracting ZIP, TAR, ISO 9660 and game disc images.")
 set(CPACK_PACKAGE_VENDOR "NGF76")
-set(CPACK_PACKAGE_CONTACT "bhrby36@gmail.com") # ضع بريدك الإلكتروني
+set(CPACK_PACKAGE_CONTACT "NGF76 <bhrby36@gmail.com>")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/NGF76/FlatExtract")
+set(CPACK_PACKAGE_FILE_NAME "FlatExtract-${PROJECT_VERSION}-Linux-${CMAKE_SYSTEM_PROCESSOR}")
 
-# تحديد الملفات التي سيتم تثبيتها ووجهتها
-install(TARGETS FlatExtract DESTINATION bin)
-install(FILES "Icon App/FlatExtract-Base.png" DESTINATION share/icons/hicolor/512x512/apps RENAME flat_extract.png)
-install(FILES flat_extract.desktop DESTINATION share/applications)
-
-# إعدادات DEB
 set(CPACK_GENERATOR "DEB")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "NGF76 <bhrby36@gmail.com>")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6 (>= 2.31), libqt5core5a (>= 5.15), libqt5widgets5 (>= 5.15), libquazip5-1t64, libcdio19 (>= 2.1), libudfread0")
+set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libudfread0 | libudfread0t64, qttranslations5-l10n")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/NGF76/FlatExtract")
+
+# CPack falls back to the host architecture when dpkg is unavailable, so map
+# the CMake processor name to the Debian architecture explicitly.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64)$")
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "arm64")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "armhf")
+else()
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
 
 include(CPack)
 

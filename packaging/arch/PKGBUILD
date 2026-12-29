@@ -1,0 +1,49 @@
+# Maintainer: NGF76 <bhrby36@gmail.com>
+# FlatExtract pacman package
+#
+# Build locally with:
+#   ./package.sh --arch
+#
+# The source tarball is generated from the current working tree by
+# package.sh. If you publish this PKGBUILD, replace sha256sums with the
+# checksum of the released source archive.
+
+pkgname=flatextract
+pkgver=1.6.0
+pkgrel=1
+pkgdesc='Extract archives and game disc images'
+arch=('x86_64')
+url='https://github.com/NGF76/FlatExtract'
+license=('MIT')
+depends=(
+    'qt5-base'
+    'quazip-qt5'
+    'zlib'
+    'libarchive'
+    'libcdio'
+    'radare2'
+    'hicolor-icon-theme'
+)
+makedepends=('cmake' 'ninja' 'pkgconf' 'qt5-tools')
+optdepends=(
+    'libudfread-git: PlayStation 3 UDF image support (AUR)'
+    'qt5-translations: localized standard Qt dialogs'
+)
+source=("FlatExtract-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cmake -S "$srcdir/FlatExtract-$pkgver" -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+
+    install -Dm644 "$srcdir/FlatExtract-$pkgver/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$srcdir/FlatExtract-$pkgver/NOTICE" \
+        "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

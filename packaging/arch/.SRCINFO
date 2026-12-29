@@ -1,0 +1,24 @@
+pkgbase = flatextract
+	pkgdesc = Extract archives and game disc images
+	pkgver = 1.6.0
+	pkgrel = 1
+	url = https://github.com/NGF76/FlatExtract
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = pkgconf
+	makedepends = qt5-tools
+	depends = qt5-base
+	depends = quazip-qt5
+	depends = zlib
+	depends = libarchive
+	depends = libcdio
+	depends = radare2
+	depends = hicolor-icon-theme
+	optdepends = libudfread-git: PlayStation 3 UDF image support (AUR)
+	optdepends = qt5-translations: localized standard Qt dialogs
+	source = FlatExtract-1.6.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = flatextract

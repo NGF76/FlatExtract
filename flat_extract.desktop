@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=FlatExtract
-Comment=Extract archives and game disc images
-Exec=FlatExtract
-Icon=flat_extract
-Terminal=false
-Type=Application
-Categories=Utility;
